@@ -151,8 +151,8 @@ export function ClassChoices({
                   }
                   className={optionCard(selected)}
                 >
-                  <span className="block text-xs">{locale === "zh" ? t(style.name, { context: "builder.fightingStyle.name" }) : style.name}</span>
-                  <span className="block text-sm text-stone-500">{locale === "zh" ? t(style.description, { context: "builder.fightingStyle.description" }) : style.description}</span>
+                  <span className="block text-xs">{t(style.name, { context: "builder.fightingStyle.name" })}</span>
+                  <span className="block text-sm text-stone-500">{t(style.description, { context: "builder.fightingStyle.description" })}</span>
                 </button>
               );
             })}

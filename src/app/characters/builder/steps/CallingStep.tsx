@@ -397,19 +397,23 @@ export function CallingStep({
           help={t("Tap any name to read what it does. Racial traits and background perks are added on top when the character is saved.")}
         >
           <div className="flex flex-wrap gap-x-3 gap-y-1">
-            {grantedFeatures.map((feature) => (
-              <span
-                key={`${feature.name}-${feature.level ?? 0}`}
-                className="flex items-center gap-1 text-xs text-stone-300"
-              >
-                {locale === "zh" ? t(displayName(pack, "features", feature.name)) : displayName(pack, "features", feature.name)}
-                <InfoButton
-                  label={locale === "zh" ? t(feature.name) : feature.name}
-                  meta={feature.level ? t("Level {level}", { level: feature.level }) : undefined}
-                  text={klass ? describeFeature(klass.id, subclass, feature.name, locale) : null}
-                />
-              </span>
-            ))}
+            {grantedFeatures.map((feature) => {
+              const name = displayName(pack, "features", feature.name);
+              const label = name === feature.name ? t(name) : name;
+              return (
+                <span
+                  key={`${feature.name}-${feature.level ?? 0}`}
+                  className="flex items-center gap-1 text-xs text-stone-300"
+                >
+                  {label}
+                  <InfoButton
+                    label={label}
+                    meta={feature.level ? t("Level {level}", { level: feature.level }) : undefined}
+                    text={klass ? describeFeature(klass.id, subclass, feature.name, locale) : null}
+                  />
+                </span>
+              );
+            })}
           </div>
         </StepPanel>
       ) : null}
