@@ -25,18 +25,11 @@ export function playLine(reading: ClassRoleReading | undefined, id: string, loca
     return "";
   }
   const like = reading.playsLike.split(/\s*\+\s*/).filter(Boolean);
-  if (locale === "zh") {
-    if (textKey(reading.playsLike) === textKey(id)) return translate(locale, "Core class");
-    const names = like.map((name) => contentName("classes", name, locale)).join(" / ");
-    return translate(locale, "Plays like {like}", { like: names }) + (reading.suggested ? translate(locale, " (suggested)") : "");
-  }
-  const line =
-    like.length > 1
-      ? `${like.join("/")} mix`
-      : textKey(reading.playsLike) === textKey(id)
-        ? "Core class"
-        : `${reading.playsLike} style`;
-  return reading.suggested ? `${line} (suggested)` : line;
+  const names = like.map((name) => contentName("classes", name, locale)).join("/");
+  const line = textKey(reading.playsLike) === textKey(id)
+    ? translate(locale, "Core class")
+    : translate(locale, like.length > 1 ? "{like} mix" : "{like} style", { like: names });
+  return reading.suggested ? line + translate(locale, " (suggested)") : line;
 }
 
 export function classCard({
@@ -119,8 +112,7 @@ function suitsLine(slide: LineageEntry, locale: Locale): string {
   if (!fits) {
     return "";
   }
-  if (locale === "zh") {
-    return fits.kind === "any" ? translate(locale, "Suits any class") : translate(locale, "Suits {list}", { list: fits.names.map((name) => contentName("classes", name, locale)).join("、") });
-  }
-  return fits.kind === "any" ? "Suits any class" : `Suits ${fits.names.join(", ")}`;
+  if (fits.kind === "any") return translate(locale, "Suits any class");
+  const names = fits.names.map((name) => contentName("classes", name, locale));
+  return translate(locale, "Suits {list}", { list: names.join(translate(locale, ", ")) });
 }

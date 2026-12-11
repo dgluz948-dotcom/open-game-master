@@ -1,4 +1,4 @@
-import type { Locale } from "../../../lib/i18n/translate.ts";
+import { translate, type Locale } from "../../../lib/i18n/translate.ts";
 // The build math table (backlog F10): every number the sheet will carry,
 // beside the picks, with the parts each is made of. Pure, so
 // scripts/test-builder-build-math.mjs can check it without React.
@@ -343,7 +343,7 @@ export function knownSoFarRows({
   racialBonus,
   proficientSkills,
   t,
-  locale,
+  locale = "en",
 }: {
   level: number;
   klass: { name: string; hitDie: number; saves: string[] } | undefined;
@@ -424,7 +424,7 @@ export function knownSoFarRows({
             id: "species-choice",
             label: race.variants.label,
             value: variant?.name ?? say("still to choose", {}, "still to choose"),
-            working: locale === "zh" ? contentName("species", race.name, locale) : race.name,
+            working: contentName("species", race.name, locale),
           },
         ]
       : []),
@@ -434,13 +434,13 @@ export function knownSoFarRows({
             id: "ancestry-bonuses",
             label: say("Ancestry bonuses", {}, "Ancestry bonuses"),
             value: bonuses.join(", ") || say("none", {}, "none"),
-            working: locale === "zh" ? contentName("species", race.name, locale) : race.name,
+            working: contentName("species", race.name, locale),
           },
           {
             id: "speed",
             label: say("Speed", {}, "Speed"),
-            value: locale === "zh" ? `${race.speed} 英尺` : `${race.speed} ft`,
-            working: locale === "zh" ? contentName("species", race.name, locale) : race.name,
+            value: translate(locale, "{speed} ft", { speed: race.speed }),
+            working: contentName("species", race.name, locale),
           },
         ]
       : []),

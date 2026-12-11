@@ -147,7 +147,7 @@ export function preparedCapLine(className: string, sum: PreparedSum, count: numb
   const level = t?.("{className} level {level}", { className, level: sum.level }) ?? `${className} level ${sum.level}`;
   const half = t?.("halved ({count})", { count: sum.levelPart }) ?? `halved (${sum.levelPart})`;
   const levelWords = sum.levelPart === sum.level ? level : `${level}, ${half}`;
-  const line = `${levelWords} + ${t?.(ABILITY_NAMES[sum.ability]) ?? ABILITY_SHORT[sum.ability]} ${formatModifier(sum.mod)} = ${count}`;
+  const line = `${levelWords} + ${t?.(ABILITY_SHORT[sum.ability], { context: "sheet.ability.short" }) ?? ABILITY_SHORT[sum.ability]} ${formatModifier(sum.mod)} = ${count}`;
   return sum.mod + sum.levelPart < 1 ? `${line} (never fewer than 1)` : line;
 }
 

@@ -69,7 +69,7 @@ function Traits({ slide }: { slide: LineageSlide }) {
         // The trait's name reads in the reader's language where the official
         // maps carry it; the shorthand around it ("adv. vs poison", "60 ft")
         // is the app's own and stays as it was written.
-        const localized = locale === "zh" ? speciesTraitName(slide.id, line, locale) : line;
+        const localized = t(line, { context: "builder.lineage.trait" });
         const split = parsed.body && localized !== line ? /^(.+?)[（(](.+)[）)]$/.exec(localized) : null;
         const head = split?.[1].trim() ?? (localized !== line ? localized : speciesTraitName(slide.id, parsed.head, locale));
         const body = split?.[2].trim() ?? (localized !== line && parsed.body ? localized : parsed.body);
@@ -136,7 +136,7 @@ export function LineageDetails({ slide }: { slide: LineageSlide }) {
     return key ? t(key) : size;
   };
   const facts = [
-    { key: t("Speed"), value: `${slide.speed} ft` },
+    { key: t("Speed"), value: t("{speed} ft", { speed: slide.speed }) },
     ...(srd?.size ? [{ key: t("Size"), value: sizeWords(srd.size) }] : []),
     { key: t("Traits"), value: String(lines.length) },
     ...(slide.source ? [{ key: t("Source"), value: slide.source }] : []),
@@ -176,7 +176,7 @@ export function LineageDetails({ slide }: { slide: LineageSlide }) {
             <span className="font-display font-semibold uppercase tracking-[0.12em] text-amber-400/90">{t("Good fits ")}</span>
             {fits.kind === "any"
               ? t("Any class: its bonuses are yours to place.")
-              : `${fits.names.map((name) => contentName("classes", name, locale)).join(locale === "zh" ? "、" : ", ")}.`}
+              : `${fits.names.map((name) => contentName("classes", name, locale)).join(t(", "))}.`}
           </p>
         ) : null}
         {slide.packBlurb ? (
@@ -184,7 +184,7 @@ export function LineageDetails({ slide }: { slide: LineageSlide }) {
         ) : null}
         <div className="rounded-[10px] border border-stone-700/60 bg-stone-950/60 px-3 py-2.5">
           <span className={sectionLabel}>{t("Tongues")}</span>
-          <span className="font-serif text-base leading-normal text-stone-300">{slide.languages.map((language) => trainingLanguageLabel(language, locale)).join(locale === "zh" ? "、" : ", ")}</span>
+          <span className="font-serif text-base leading-normal text-stone-300">{slide.languages.map((language) => trainingLanguageLabel(language, locale)).join(t(", "))}</span>
         </div>
         {choices.length ? (
           <div className="rounded-[10px] border border-amber-500/30 bg-amber-950/20 px-3 py-2.5">
