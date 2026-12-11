@@ -3,9 +3,9 @@
 // out of every page's first load) and the page switches over; a reload is
 // rendered in French by the server from the cookie and hydrates without React
 // throwing the French HTML away (locale.tsx CatalogGate); Automatic
-// brings English back. In the apps the shell applies the device's choice.
+// follows the browser language again. In the apps the shell applies the device's choice.
 // Spanish goes the same road with its own catalog (issue 1125): Español
-// turns the page to Spanish, a reload stays Spanish, Automatic is English.
+// turns the page to Spanish and a reload stays Spanish.
 // German the same again (issue 1197): Deutsch turns the page to German.
 // Simplified Chinese too (discussion 1307): 简体中文 turns the page to Chinese.
 import { check, eventually } from "../lib.mjs";
@@ -21,7 +21,16 @@ export default {
     await t.open("/settings");
     const french = page.locator(`${root}button[aria-pressed]`).filter({ hasText: "Français" }).first();
     await eventually(() => french.count(), { timeoutMs: 30_000, label: "the Language section" });
-    check(/en/.test(await page.evaluate(() => document.documentElement.lang)), "English to start");
+    const browserLanguages = await page.evaluate(() => navigator.languages);
+    const localeTags = { en: "en-US", fr: "fr-FR", es: "es", de: "de", zh: "zh-Hans" };
+    const automaticTag = t.app ? "en-US" : browserLanguages
+      .map((tag) => localeTags[tag.split("-")[0].toLowerCase()])
+      .find(Boolean) ?? "en-US";
+    const waitForAutomatic = () =>
+      eventually(async () => (await page.evaluate(() => document.documentElement.lang)) === automaticTag, {
+        timeoutMs: 20_000,
+        label: `Automatic follows ${automaticTag}`,
+      });
     await t.tap(french);
     await eventually(async () => (await page.evaluate(() => document.documentElement.lang)) === "fr-FR", { timeoutMs: 20_000, label: "html lang turns fr-FR once the catalog is in" });
     await eventually(async () => /Langue/.test(await page.locator(root || "body").first().innerText()), { timeoutMs: 20_000, label: "the section heading reads Langue" });
@@ -37,7 +46,7 @@ export default {
     check(hydration.length === 0, `no hydration error: ${hydration.join(" | ")}`);
     const auto = page.locator(`${root}button[aria-pressed]`).filter({ hasText: /Automatique|Automático|Automatisch|自动|Automatic/ }).first();
     await t.tap(auto);
-    await eventually(async () => /^en/.test(await page.evaluate(() => document.documentElement.lang)), { timeoutMs: 20_000, label: "English back on Automatic" });
+    await waitForAutomatic();
 
     const spanish = page.locator(`${root}button[aria-pressed]`).filter({ hasText: "Español" }).first();
     check((await spanish.count()) === 1, "the Language section offers Español");
@@ -60,7 +69,7 @@ export default {
     const hydrationEs = errors.filter((text) => /hydrat|did not match|Minified React error #4(18|19|23|25)/i.test(text));
     check(hydrationEs.length === 0, `no hydration error in Spanish: ${hydrationEs.join(" | ")}`);
     await t.tap(page.locator(`${root}button[aria-pressed]`).filter({ hasText: /Automático|Automatic/ }).first());
-    await eventually(async () => /^en/.test(await page.evaluate(() => document.documentElement.lang)), { timeoutMs: 20_000, label: "English back on Automatic after Spanish" });
+    await waitForAutomatic();
 
     const german = page.locator(`${root}button[aria-pressed]`).filter({ hasText: "Deutsch" }).first();
     check((await german.count()) === 1, "the Language section offers Deutsch");
@@ -79,7 +88,7 @@ export default {
     const hydrationDe = errors.filter((text) => /hydrat|did not match|Minified React error #4(18|19|23|25)/i.test(text));
     check(hydrationDe.length === 0, `no hydration error in German: ${hydrationDe.join(" | ")}`);
     await t.tap(page.locator(`${root}button[aria-pressed]`).filter({ hasText: /Automatisch|Automatic/ }).first());
-    await eventually(async () => /^en/.test(await page.evaluate(() => document.documentElement.lang)), { timeoutMs: 20_000, label: "English back on Automatic after German" });
+    await waitForAutomatic();
 
     const chinese = page.locator(`${root}button[aria-pressed]`).filter({ hasText: "简体中文" }).first();
     check((await chinese.count()) === 1, "the Language section offers 简体中文");
@@ -97,7 +106,26 @@ export default {
     }
     const hydrationZh = errors.filter((text) => /hydrat|did not match|Minified React error #4(18|19|23|25)/i.test(text));
     check(hydrationZh.length === 0, `no hydration error in Chinese: ${hydrationZh.join(" | ")}`);
+    const checkBuilder = async (gender, option, className) => {
+      await t.open("/characters/new");
+      const active = page.locator(`${root}section[data-active]`).locator("visible=true").first();
+      await t.tap(active.locator('[data-builder-target="gender"]').getByRole("button", { name: gender, exact: true }));
+      await page.getByRole("menuitemradio", { name: option, exact: true }).locator("visible=true").first().waitFor({ state: "visible" });
+      await active.locator(".creator-card").filter({ hasText: className }).first().waitFor({ state: "visible" });
+    };
+    if (!t.app) {
+      await checkBuilder("性别", "女性", "法师");
+      await t.open("/settings");
+    }
     await t.tap(page.locator(`${root}button[aria-pressed]`).filter({ hasText: /自动|Automatic/ }).first());
-    await eventually(async () => /^en/.test(await page.evaluate(() => document.documentElement.lang)), { timeoutMs: 20_000, label: "English back on Automatic after Chinese" });
+    await waitForAutomatic();
+    if (!t.app) {
+      await t.tap(page.locator(`${root}[data-pill-group] button[aria-pressed]`).filter({ hasText: "English" }).first());
+      await eventually(async () => /^en/.test(await page.evaluate(() => document.documentElement.lang)), {
+        timeoutMs: 20_000,
+        label: "explicit English after Chinese",
+      });
+      await checkBuilder("Gender", "Female", "Wizard");
+    }
   },
 };
