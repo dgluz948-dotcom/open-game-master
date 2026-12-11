@@ -232,4 +232,35 @@ await test("the steps and the header speak through the same words", () => {
   assert.ok(!/`d\$\{klass\.hitDie\}`/.test(builder), "and never a bare die");
 });
 
+await test("shared catalogs switch builder labels and keep spell aliases consistent", async () => {
+  const { loadCatalog } = await import("../src/lib/i18n/catalog-loader.ts");
+  const { contentName, trainingLanguageLabel } = await import("../src/lib/content/names.ts");
+  const { genderLabel } = await import("../src/lib/gender.ts");
+  const { skillLabel } = await import("../src/lib/srd/skill-labels.ts");
+  await Promise.all([loadCatalog("zh"), loadCatalog("fr"), loadCatalog("de")]);
+
+  const reading = { playsLike: "Wizard + Fighter" };
+  assert.equal(playLine(reading, "artificer", "en"), "Wizard/Fighter mix");
+  assert.equal(playLine(reading, "artificer", "zh"), "法师/战士混合");
+  assert.equal(genderLabel("Female", "en"), "Female");
+  assert.equal(genderLabel("Female", "zh"), "女性");
+  assert.equal(genderLabel("Female", "fr"), "Féminin");
+  assert.equal(skillLabel("acrobatics", "zh"), "特技");
+  assert.notEqual(skillLabel("acrobatics", "de"), "Acrobatics");
+  assert.equal(trainingLanguageLabel("elvish", "zh"), "精灵语");
+  assert.equal(trainingLanguageLabel("elvish", "en"), "elvish");
+
+  for (const [name, slug, expected] of [
+    ["Antipathy/Sympathy", "antipathysympathy", "反感术/共感术"],
+    ["Blindness/Deafness", "blindnessdeafness", "目盲/耳聋术"],
+    ["Enlarge/Reduce", "enlargereduce", "变巨术/缩小术"],
+  ]) {
+    assert.equal(contentName("spells", name, "zh"), expected);
+    assert.equal(contentName("spells", { name: "Imported spell", slug, source: "open5e" }, "zh"), expected);
+    assert.equal(contentName("spells", { name, slug, source: "homebrew" }, "zh"), name);
+    assert.equal(contentName("spells", name, "en"), name);
+  }
+  assert.equal(playLine(reading, "artificer", "en"), "Wizard/Fighter mix");
+});
+
 console.log(`test-builder-plain-cards: ${passed} passed`);
